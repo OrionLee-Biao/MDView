@@ -21,11 +21,13 @@ cd MDView
 
 ```bash
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-install -Dm644 assets/mdview.svg "$data/icons/hicolor/scalable/apps/mdview.svg"
-desktop-file-install --dir="$data/applications" --set-key=Exec --set-value="\"$PWD/mdv\" %f" mdview.desktop
+desktop-file-install --dir="$data/applications" \
+  --set-key=Exec --set-value="\"$PWD/mdv\" %f" \
+  --set-key=Icon --set-value="$PWD/assets/mdview.png" mdview.desktop
+update-desktop-database "$data/applications"
 ```
 
-保存正在编辑的内容，退出并重新打开 MDView，Dock 即可匹配新图标。
+启动器直接使用项目中的 PNG，避免依赖图标主题缓存。保存正在编辑的内容，退出 MDView，等几秒再重新打开。
 
 ## 快捷键
 
