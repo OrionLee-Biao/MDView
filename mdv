@@ -241,7 +241,7 @@ class Viewer:
 if __name__=='__main__':
     # Match mdview.desktop when launched directly from the terminal on Wayland.
     GLib.set_prgname('mdview')
-    Gtk.Window.set_default_icon_from_file(str(ROOT/'assets'/'mdview.svg'))
+    Gtk.Window.set_default_icon_name('accessories-text-editor')
     app=Viewer()
     app.open(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'欢迎.md')
     Gtk.main()

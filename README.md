@@ -17,17 +17,16 @@ cd MDView
 
 ## 桌面入口和 Dock 图标（可选）
 
-在项目根目录执行以下命令，为当前用户安装图标和启动器。启动器使用项目的绝对路径，移动项目后需重新执行。不会更改 Markdown 默认打开方式。
+在项目根目录执行以下命令，为当前用户安装启动器。启动器使用项目的绝对路径，移动项目后需重新执行。不会更改 Markdown 默认打开方式。
 
 ```bash
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 desktop-file-install --dir="$data/applications" \
-  --set-key=Exec --set-value="\"$PWD/mdv\" %f" \
-  --set-key=Icon --set-value="$PWD/assets/mdview.png" mdview.desktop
+  --set-key=Exec --set-value="\"$PWD/mdv\" %f" mdview.desktop
 update-desktop-database "$data/applications"
 ```
 
-启动器直接使用项目中的 PNG，避免依赖图标主题缓存。保存正在编辑的内容，退出 MDView，等几秒再重新打开。
+Dock 和窗口均使用系统主题的文本编辑器图标（`accessories-text-editor`）。保存正在编辑的内容，退出 MDView，等几秒再重新打开。
 
 ## 快捷键
 
