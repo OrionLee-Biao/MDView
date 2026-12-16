@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MDView
+Comment=本地 Markdown 阅读器
+Exec=mdv %f
+Icon=mdview
+StartupWMClass=mdview
+Categories=Office;Viewer;
+Terminal=false
+MimeType=text/markdown;text/x-markdown;

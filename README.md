@@ -15,6 +15,18 @@ cd MDView
 
 不传文件路径时显示欢迎文档。仅打开可信的本地 Markdown 文件。原始 HTML 和远程图片默认不渲染。
 
+## 桌面入口和 Dock 图标（可选）
+
+在项目根目录执行以下命令，为当前用户安装图标和启动器。启动器使用项目的绝对路径，移动项目后需重新执行。不会更改 Markdown 默认打开方式。
+
+```bash
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+install -Dm644 assets/mdview.svg "$data/icons/hicolor/scalable/apps/mdview.svg"
+desktop-file-install --dir="$data/applications" --set-key=Exec --set-value="\"$PWD/mdv\" %f" mdview.desktop
+```
+
+保存正在编辑的内容，退出并重新打开 MDView，Dock 即可匹配新图标。
+
 ## 快捷键
 
 | 快捷键 | 操作 |
