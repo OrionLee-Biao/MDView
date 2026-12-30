@@ -133,6 +133,16 @@ flowchart LR
                  {'h1': '中文与 emoji 🌱', 'article strong': '正文'}),
     '未闭合代码块': ('# 草稿\n\n```text\n## 不是标题\n$x$\n',
                     {'nav a': 1, 'pre code': '## 不是标题\n$x$\n', '.katex': 0}),
+    '长链接与路径': ('# 参考文档\n\n<https://example.org/' + 'abc123' * 65 + '>\n\n'
+                  + '`/home/user/' + 'deep_folder/' * 30 + '文件.txt`\n\n'
+                  + '`' + 'ABC123_' * 60 + '`\n',
+                  {'article a': 1, 'p code': 2, 'nav a': 1}),
+    '超长标题': ('# ' + 'LongHeading' * 35 + '\n\n###### ' + '深层标题' * 50 + '\n',
+               {'h1': 'LongHeading' * 35, 'h6': '深层标题' * 50, 'nav a': 2}),
+    '长行内公式': ('# 行内公式\n\n结果：$' + '+'.join(f'a_{{{i}}}' for i in range(50)) + '$。',
+                 {'p .katex': 1, '.katex-error': 0}),
+    '宽矩阵': ('# 矩阵\n\n$$\n\\begin{bmatrix}' + ' & '.join(['12345'] * 18)
+              + '\\end{bmatrix}\n$$\n', {'.katex-display': 1, '.katex-error': 0}),
     '空文档': ('', {'article': '', 'nav a': 0, 'body.sidebar': 0}),
 }
 

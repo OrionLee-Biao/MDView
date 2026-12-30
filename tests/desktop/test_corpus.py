@@ -15,6 +15,10 @@ while (all('article pre.mermaid').some(el => !el.querySelector('svg, details')))
     await new Promise(requestAnimationFrame);
 }
 await document.fonts.ready;
+// GTK can deliver a requested resize after WebKit's load-finished signal.
+for (let i = 0; i < 30 && innerWidth > maxWidth; i++) {
+    await new Promise(requestAnimationFrame);
+}
 const failures = [];
 for (const [selector, expected] of Object.entries(checks)) {
     const matches = all(selector);
@@ -25,6 +29,18 @@ for (const [selector, expected] of Object.entries(checks)) {
 for (const link of all('nav a')) {
     if (!document.getElementById(decodeURIComponent(link.hash.slice(1)))) failures.push(link.hash);
 }
+const links = all('nav a');
+if (links.length > 1 && document.documentElement.scrollHeight > innerHeight * 2) {
+    for (const link of [links.at(-1), links[0]]) {
+        const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+        if (!target) continue;
+        link.click();
+        const visible = () => target.getBoundingClientRect().bottom > 0 &&
+            target.getBoundingClientRect().top < innerHeight;
+        for (let i = 0; i < 30 && !visible(); i++) await new Promise(requestAnimationFrame);
+        if (!visible()) failures.push(`navigation failed: ${link.hash}`);
+    }
+}
 for (const image of document.images) {
     if (!image.complete || !image.naturalWidth) failures.push(image.src);
 }
@@ -33,12 +49,17 @@ for (const svg of all('pre.mermaid > svg')) {
         failures.push('empty SVG');
     }
 }
-if (document.body.scrollWidth > document.body.clientWidth + 1) failures.push('page overflow');
+if (window.innerWidth > maxWidth) failures.push(`expected viewport <= ${maxWidth}, got ${innerWidth}`);
+for (const el of [document.body, document.querySelector('nav')]) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+        failures.push(`${el.tagName} overflow: ${el.scrollWidth} > ${el.clientWidth}`);
+    }
+}
 return JSON.stringify(failures);
 '''
 
 
-def inspect(viewer, path, checks):
+def inspect(viewer, path, checks, max_width):
     loop = GLib.MainLoop()
     results = []
 
@@ -48,7 +69,7 @@ def inspect(viewer, path, checks):
 
     def loaded(view, event):
         if event == W.LoadEvent.FINISHED:
-            script = f'const checks = {json.dumps(checks)};\n' + PROBE
+            script = f'const checks = {json.dumps(checks)}, maxWidth = {max_width};\n' + PROBE
             view.call_async_javascript_function(script, -1, None, None, None, None, done)
 
     connection = viewer.view.connect('load-changed', loaded)
@@ -73,11 +94,12 @@ class CorpusTests(unittest.TestCase):
             generate(folder)
             viewer = Viewer()
             self.addCleanup(viewer.win.destroy)
-            for theme in ('auto', 'light', 'dark'):
+            for theme, width in [('auto', 1080), ('light', 1080), ('dark', 1080), ('auto', 560)]:
                 viewer.theme = theme
+                viewer.win.resize(width, 720)
                 for name, (source, checks) in SAMPLES.items():
                     path = folder / f'{name}.md'
-                    with self.subTest(document=path.name, theme=theme):
+                    with self.subTest(document=path.name, theme=theme, width=width):
                         expected = {**checks, f'html.{theme}': 1}
-                        self.assertEqual(inspect(viewer, path, expected), [])
+                        self.assertEqual(inspect(viewer, path, expected, width), [])
                         self.assertEqual(path.read_bytes(), source.encode('utf-8'))

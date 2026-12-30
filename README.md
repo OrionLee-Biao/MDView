@@ -57,7 +57,7 @@ python3 -m unittest discover
 
 ### Markdown 兼容性回归
 
-`tests/corpus.py` 把 Markdown 源文与预期结果放在一起。新增语法或修复兼容性问题时，添加一个能复现问题的样例。`tests/desktop/test_corpus.py` 用真实阅读窗口逐个打开临时文件，分别检查自动、浅色、深色主题下的正文结构、目录目标、图片加载、图表、页面溢出和原文件字节。该测试已包含在全量测试中，不做像素级比对。
+`tests/corpus.py` 把 Markdown 源文与预期结果放在一起。新增语法或修复兼容性问题时，添加一个能复现问题的样例。`tests/desktop/test_corpus.py` 用真实阅读窗口逐个打开临时文件，在常规窗口下分别测试自动、浅色、深色主题，并在自动主题下加测 560 像素窄窗口。检查正文结构、目录目标、图片加载、图表、页面和侧栏溢出、原文件字节，还会在长文档中点击末尾和开头的目录项验证跳转。该测试已包含在全量测试中，不做像素级比对。
 
 ```bash
 python3 -m unittest tests.desktop.test_corpus
