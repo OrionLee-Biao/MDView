@@ -33,15 +33,3 @@ if (window.katex) {
         });
     });
 }
-
-const mermaidSrc = document.currentScript.dataset.mermaidSrc;
-if (mermaidSrc) {
-    // Give WebKit a frame to paint the text before parsing the diagram library.
-    const script = document.createElement('script');
-    script.src = mermaidSrc;
-    script.onload = () => {
-        mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'neutral'});
-        mermaid.run({querySelector: '.mermaid', suppressErrors: true});
-    };
-    requestAnimationFrame(() => requestAnimationFrame(() => document.head.append(script)));
-}

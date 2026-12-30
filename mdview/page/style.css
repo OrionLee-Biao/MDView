@@ -71,6 +71,8 @@ pre.highlight button {
 }
 
 pre.mermaid { color: var(--ink); text-align: center; }
+pre.mermaid details { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.mermaid summary { cursor: pointer; color: var(--link); }
 pre.mermaid svg { color: #222; }
 .dark .mermaid svg { filter: invert(.9) hue-rotate(180deg); }
 @media (prefers-color-scheme: dark) {

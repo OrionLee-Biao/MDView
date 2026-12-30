@@ -13,6 +13,7 @@ from .navigation import table_of_contents
 ASSET_URI = ASSETS.as_uri()
 STYLE_CSS = (PAGE / 'style.css').read_text(encoding='utf-8')
 PAGE_JS = (PAGE / 'page.js').read_text(encoding='utf-8')
+MERMAID_JS = (PAGE / 'mermaid.js').read_text(encoding='utf-8')
 TASK_RE = re.compile(r'(<li>(?:<p>)?)\[([ xX])\] ')
 
 
@@ -73,8 +74,9 @@ def _extras(body):
     if 'class="math-' in body:
         tags.append(f'<link rel="stylesheet" href="{ASSET_URI}/katex.min.css">')
         tags.append(f'<script src="{ASSET_URI}/katex.min.js"></script>')
-    diagram = f' data-mermaid-src="{ASSET_URI}/mermaid.min.js"' if 'class="mermaid"' in body else ''
-    tags.append(f'<script{diagram}>{PAGE_JS}</script>')
+    tags.append(f'<script>{PAGE_JS}</script>')
+    if 'class="mermaid"' in body:
+        tags.append(f'<script data-mermaid-src="{ASSET_URI}/mermaid.min.js">{MERMAID_JS}</script>')
     return ''.join(tags)
 
 
