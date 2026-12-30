@@ -14,7 +14,7 @@ ASSET_URI = ASSETS.as_uri()
 STYLE_CSS = (PAGE / 'style.css').read_text(encoding='utf-8')
 PAGE_JS = (PAGE / 'page.js').read_text(encoding='utf-8')
 MERMAID_JS = (PAGE / 'mermaid.js').read_text(encoding='utf-8')
-TASK_RE = re.compile(r'(<li>(?:<p>)?)\[([ xX])\] ')
+TASK_RE = re.compile(r'^\[([ xX])\][ \t]+')
 
 
 @cache
@@ -62,11 +62,22 @@ def _code(src, lang, attrs):
     return f'<pre class="highlight"><button>复制</button><code>{body}</code></pre>'
 
 
+def _task_markers(state):
+    # Only the first paragraph can start a task. Before inline parsing we can
+    # still distinguish a literal marker from an escaped one in the source.
+    tokens = state.tokens
+    for i, token in enumerate(tokens):
+        if (token.type == 'inline' and i >= 2 and tokens[i - 1].type == 'paragraph_open'
+                and tokens[i - 2].type == 'list_item_open'):
+            token.content = TASK_RE.sub(lambda m: '☐ ' if m[1] == ' ' else '☑ ', token.content)
+
+
 md = (
     MarkdownIt('commonmark', {'html': False, 'highlight': _code})
     .enable(['table', 'strikethrough'])
     .use(math_plugin)
 )
+md.core.ruler.before('inline', 'task_markers', _task_markers)
 
 
 def _extras(body):
@@ -84,7 +95,6 @@ def render(text, theme, sidebar):
     tokens = md.parse(text)
     toc = table_of_contents(tokens)
     body = md.renderer.render(tokens, md.options, {})
-    body = TASK_RE.sub(lambda m: m[1] + ('☐ ' if m[2] == ' ' else '☑ '), body)
     colors = _highlight_css() if 'class="highlight"' in body and '<span class="' in body else ''
     return f'''<!doctype html><html class="{theme}"><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file: 'unsafe-inline'; style-src file: 'unsafe-inline'; img-src file: data:; font-src file: data:">

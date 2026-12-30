@@ -27,6 +27,13 @@ class RendererTests(unittest.TestCase):
             self.assertEqual(page.count(f'href="#{key}"'), 1)
         self.assertIn('<body class="sidebar">', page)
 
+    def test_tasks_only_at_literal_list_item_start(self):
+        page = render('- [x] **完成**\n\n  [ ] 说明\n\n- \\[x] 字面量\n\n- [ ] 待办', 'auto', False)
+        self.assertIn('☑ <strong>完成</strong>', page)
+        self.assertIn('[ ] 说明', page)
+        self.assertIn('[x] 字面量', page)
+        self.assertIn('☐ 待办', page)
+
     def test_plain_document_omits_optional_assets(self):
         page = render('- [x] A\n- [ ] B\n\n<script>test</script>', 'auto', True)
         self.assertIn('☑ A', page)

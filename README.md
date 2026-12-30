@@ -55,6 +55,18 @@ python3 -m unittest discover -s tests/rendering
 python3 -m unittest discover
 ```
 
+### Markdown 兼容性回归
+
+`tests/corpus.py` 把 Markdown 源文与预期结果放在一起。新增语法或修复兼容性问题时，添加一个能复现问题的样例。`tests/desktop/test_corpus.py` 用真实阅读窗口逐个打开临时文件，分别检查自动、浅色、深色主题下的正文结构、目录目标、图片加载、图表、页面溢出和原文件字节。该测试已包含在全量测试中，不做像素级比对。
+
+```bash
+python3 -m unittest tests.desktop.test_corpus
+
+# 生成一份保留在临时目录的样例，便于人工检查排版
+samples=$(python3 -m tests.corpus)
+./mdv "$samples/混排与反向箭头.md"
+```
+
 ## 离线资源
 
 `assets/` 包含 [Mermaid](assets/mermaid-LICENSE) 和 [KaTeX](assets/katex-LICENSE) 的前端资源，随项目保留各自的许可声明。
