@@ -1,0 +1,4 @@
+# Keep vendored minified bundles out of source searches. Inspect with rg --no-ignore assets/.
+/assets/*.min.js
+/assets/*.min.css
+/assets/fonts/

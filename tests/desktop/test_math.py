@@ -1,10 +1,9 @@
 import json
-import runpy
 import time
 from pathlib import Path
 
-m = runpy.run_path(str(Path(__file__).with_name('mdv')))
-Gtk, GLib, W = m['Gtk'], m['GLib'], m['W']
+from mdview.desktop import GLib, Gtk, W, WELCOME
+from mdview.rendering.renderer import render
 
 win = Gtk.OffscreenWindow()
 win.set_default_size(1080, 800)
@@ -24,14 +23,14 @@ def eval_cases(cases):
             Gtk.main_quit()
             return
         _, src = cases[idx]
-        html = m['render'](src, 'dark', False)
+        html = render(src, 'dark', False)
         view.load_html(html, Path('/tmp').as_uri() + '/')
 
     def on_js(v, res):
         nonlocal idx
         name, src = cases[idx]
         data = json.loads(v.evaluate_javascript_finish(res).to_string())
-        data['has_katex_script'] = 'katex.min.js' in m['render'](src, 'dark', False)
+        data['has_katex_script'] = 'katex.min.js' in render(src, 'dark', False)
         results[name] = data
         idx += 1
         load_next()
@@ -120,7 +119,7 @@ CASES = [
     ('fenced_math', '```math\na_{1} + b_{2}\n```'),
     ('list_multiline_math', '- $$\n  a = 1 \\\\\n  b = 2\n  $$'),
     ('xss_in_math', r'$<img src=x onerror="window.__xss=1">$'),
-    ('welcome_doc', (m['ROOT'] / '欢迎.md').read_text(encoding='utf-8')),
+    ('welcome_doc', WELCOME.read_text(encoding='utf-8')),
 ]
 
 R = eval_cases(CASES)
@@ -247,9 +246,9 @@ r = R['welcome_doc']
 check(r['katex'] == 1 and not r['errors'], f"welcome_doc: {r}")
 
 t0 = time.perf_counter()
-m['render']('$$ unclosed\n' * 1000, 'dark', False)
+render('$$ unclosed\n' * 1000, 'dark', False)
 t1 = time.perf_counter()
-m['render']('\\( unclosed ' * 1000, 'dark', False)
+render('\\( unclosed ' * 1000, 'dark', False)
 t2 = time.perf_counter()
 check((t1 - t0) < 0.05, f"unclosed $$ block too slow (possible O(N^2)): {(t1 - t0)*1000:.1f}ms")
 check((t2 - t1) < 0.05, f"unclosed \\( inline too slow (possible O(N^2)): {(t2 - t1)*1000:.1f}ms")

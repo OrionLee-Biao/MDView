@@ -1,19 +1,17 @@
 """Exercise small-document opens in a private application, not the desktop instance."""
 
-import runpy
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-m = runpy.run_path(str(Path(__file__).with_name('mdv')))
-Gdk, Gio, GLib, W = m['Gdk'], m['Gio'], m['GLib'], m['W']
+from mdview.desktop import Gdk, Gio, GLib, Reader, W
 
 
 class OpenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = Gio.Application(flags=Gio.ApplicationFlags.HANDLES_OPEN)
-        cls.reader = m['Reader'](cls.app)
+        cls.reader = Reader(cls.app)
         cls.app.register(None)
 
     def setUp(self):
@@ -67,7 +65,7 @@ class OpenTests(unittest.TestCase):
         self.assertEqual(title, 'First')
         first.search()
         first.zoom(0.3)
-        second, title = self.open(m['ROOT'] / 'README.md')
+        second, title = self.open(Path(__file__).resolve().parents[2] / 'README.md')
         self.assertEqual(title, 'MDView')
         self.assertEqual(first.path, self.path)
         self.assertNotEqual(

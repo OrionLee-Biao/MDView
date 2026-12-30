@@ -2,10 +2,24 @@
 
 import unittest
 
-from renderer import render
+from mdview.rendering.renderer import render
 
 
 class RendererTests(unittest.TestCase):
+    def test_explicit_anchor_is_a_target_not_visible_markup(self):
+        page = render('[跳转](#career-roadmap)\n\n---\n\n<a id="career-roadmap"></a>\n\n# Career Roadmap', 'auto', True)
+        self.assertNotIn('&lt;a id=', page)
+        self.assertEqual(page.count('id="career-roadmap"'), 1)
+        self.assertIn('href="#career-roadmap"', page)
+        self.assertIn('<h1 id="career-roadmap-1">', page)
+        self.assertIn('href="#career-roadmap-1"', page)
+
+    def test_anchor_examples_and_extra_attributes_stay_text(self):
+        for source in ('`<a id="demo"></a>`', '```\n<a id="demo"></a>\n```',
+                       '<a id="demo" onclick="alert()"></a>', '&lt;a id="demo"&gt;&lt;/a&gt;'):
+            with self.subTest(source=source):
+                self.assertIn('&lt;a id=', render(source, 'auto', False))
+
     def test_duplicate_headings_and_suffix_collisions(self):
         page = render('# 标题\n## 标题-1\n## 标题\n## 标题', 'auto', True)
         for key in ('标题', '标题-1', '标题-2', '标题-3'):

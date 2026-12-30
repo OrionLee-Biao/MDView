@@ -1,14 +1,13 @@
 """Check first display and theme changes in the actual WebKit view."""
 
 import json
-import runpy
 from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-m = runpy.run_path(str(Path(__file__).with_name('mdv')))
-Gtk, GLib, W = m['Gtk'], m['GLib'], m['W']
-v = m['Viewer']()
+from mdview.desktop import GLib, Gtk, Viewer, W
+
+v = Viewer()
 initially_visible = v.view.get_visible()
 samples = []
 

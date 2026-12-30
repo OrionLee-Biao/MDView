@@ -1,9 +1,6 @@
-import runpy
-from pathlib import Path
+from mdview.desktop import Gdk, Viewer
 
-module = runpy.run_path(str(Path(__file__).with_name('mdv')))
-v = module['Viewer']()
-Gdk = module['Gdk']
+v = Viewer()
 
 def key(name, ctrl=False):
     event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)

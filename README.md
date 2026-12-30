@@ -13,7 +13,7 @@ cd MDView
 ./mdv README.md
 ```
 
-不传文件路径时显示欢迎文档。仅打开可信的本地 Markdown 文件。原始 HTML 和远程图片默认不渲染。
+不传文件路径时显示欢迎文档。仅打开可信的本地 Markdown 文件。支持用独立段落 `<a id="career-roadmap"></a>` 设置页内锚点，再用 `[跳转](#career-roadmap)` 链接。其他原始 HTML 和远程图片默认不渲染。
 
 在同一桌面会话中连续打开文件，每份文档仍有独立窗口，但可复用 WebKit 进程。从桌面启动时，关闭最后一个窗口后会保留一个空白阅读视图 15 秒，方便快速打开下一份文档。每次打开都重新读取文件。从交互式终端首次启动时，关掉最后一个窗口即退出。
 
@@ -42,20 +42,17 @@ Dock 和窗口均使用系统主题的文本编辑器图标（`accessories-text-
 
 ## 开发与测试
 
-- `mdv` 管理 GTK 窗口、文件操作和 WebKit 生命周期。首次导航到达 `COMMITTED` 后才显示阅读区，避免 WebKit 进程启动时同步绘制空页面。
+- `mdv` 负责进程注册和启动；`mdview/desktop.py` 管理 GTK 窗口、文件操作和 WebKit 生命周期。首次导航到达 `COMMITTED` 后才显示阅读区，避免 WebKit 进程启动时同步绘制空页面。
 - 不超过 64 KiB 且没有图片的文档使用软件绘制，其他文档使用 WebKit 默认的硬件加速策略。普通滚轮和触控板由 WebKit 处理，Ctrl + 滚轮用于缩放。加载完成时不会强制回到页首。
-- `renderer.py` 负责 Markdown、目录和代码高亮，`math_plugin.py` 负责公式语法。按需加载 Pygments 生成浅色和深色高亮，避免滚动时对每个代码片段应用 CSS 滤镜。
-- `page.js` 处理页面交互和 KaTeX，在正文有机会绘制后再加载 Mermaid。`style.css` 定义布局与主题。修改背景色时应确保 WebView 底色继续跟随页面。
+- `mdview/rendering/`：`renderer.py` 负责 Markdown、页面拼装和代码高亮，`navigation.py` 负责锚点与标题目录，`math_plugin.py` 负责公式语法。按需加载 Pygments 生成浅色和深色高亮，避免滚动时对每个代码片段应用 CSS 滤镜。
+- `mdview/page/`：`欢迎.md` 是默认文档。`page.js` 处理页面交互和 KaTeX，在正文有机会绘制后再加载 Mermaid。`style.css` 定义布局与主题。修改背景色时应确保 WebView 底色继续跟随页面。
 
 ```bash
-# 无需图形桌面
-python3 test_renderer.py
+# 项目根目录，无需图形桌面
+python3 -m unittest discover -s tests/rendering
 
-# 在图形桌面会话中运行
-python3 test_open.py
-python3 test_search.py
-python3 test_theme.py
-python3 test_math.py
+# 图形桌面会话：全部测试（含 tests/desktop 下的 WebKit 检查）
+python3 -m unittest discover
 ```
 
 ## 离线资源

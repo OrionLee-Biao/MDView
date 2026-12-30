@@ -3,17 +3,16 @@
 import re
 from functools import cache
 from html import escape
-from pathlib import Path
 
 from markdown_it import MarkdownIt
 
-from math_plugin import math_plugin
+from .. import ASSETS, PAGE
+from .math_plugin import math_plugin
+from .navigation import table_of_contents
 
-ROOT = Path(__file__).resolve().parent
-ASSETS = (ROOT / 'assets').as_uri()
-STYLE_CSS = (ROOT / 'style.css').read_text(encoding='utf-8')
-PAGE_JS = (ROOT / 'page.js').read_text(encoding='utf-8')
-SLUG_RE = re.compile(r'[^\w\- ]')
+ASSET_URI = ASSETS.as_uri()
+STYLE_CSS = (PAGE / 'style.css').read_text(encoding='utf-8')
+PAGE_JS = (PAGE / 'page.js').read_text(encoding='utf-8')
 TASK_RE = re.compile(r'(<li>(?:<p>)?)\[([ xX])\] ')
 
 
@@ -69,42 +68,19 @@ md = (
 )
 
 
-def _table_of_contents(tokens):
-    """Assign unique heading IDs and build links to those same IDs."""
-    links = []
-    ids = set()
-    next_suffix = {}
-    for i, token in enumerate(tokens):
-        if token.type != 'heading_open':
-            continue
-        label = tokens[i + 1].content
-        slug = SLUG_RE.sub('', label.lower()).replace(' ', '-') or 'section'
-        key = slug
-        n = next_suffix.get(slug, 1)
-        while key in ids:
-            key = f'{slug}-{n}'
-            n += 1
-        next_suffix[slug] = n
-        ids.add(key)
-        token.attrSet('id', key)
-        indent = 12 * int(token.tag[1])
-        links.append(f'<a style="padding-left:{indent}px" href="#{key}">{escape(label)}</a>')
-    return ''.join(links)
-
-
 def _extras(body):
     tags = []
     if 'class="math-' in body:
-        tags.append(f'<link rel="stylesheet" href="{ASSETS}/katex.min.css">')
-        tags.append(f'<script src="{ASSETS}/katex.min.js"></script>')
-    diagram = f' data-mermaid-src="{ASSETS}/mermaid.min.js"' if 'class="mermaid"' in body else ''
+        tags.append(f'<link rel="stylesheet" href="{ASSET_URI}/katex.min.css">')
+        tags.append(f'<script src="{ASSET_URI}/katex.min.js"></script>')
+    diagram = f' data-mermaid-src="{ASSET_URI}/mermaid.min.js"' if 'class="mermaid"' in body else ''
     tags.append(f'<script{diagram}>{PAGE_JS}</script>')
     return ''.join(tags)
 
 
 def render(text, theme, sidebar):
     tokens = md.parse(text)
-    toc = _table_of_contents(tokens)
+    toc = table_of_contents(tokens)
     body = md.renderer.render(tokens, md.options, {})
     body = TASK_RE.sub(lambda m: m[1] + ('☐ ' if m[2] == ' ' else '☑ '), body)
     colors = _highlight_css() if 'class="highlight"' in body and '<span class="' in body else ''
