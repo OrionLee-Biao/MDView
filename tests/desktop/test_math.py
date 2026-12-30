@@ -62,8 +62,10 @@ def eval_cases(cases):
 
     handler = view.connect('load-changed', on_load)
     load_next()
-    GLib.timeout_add_seconds(15, Gtk.main_quit)
+    timeout = GLib.timeout_add_seconds(15, Gtk.main_quit)
     Gtk.main()
+    if GLib.MainContext.default().find_source_by_id(timeout):
+        GLib.source_remove(timeout)
     view.disconnect(handler)
     return results
 

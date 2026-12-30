@@ -46,8 +46,10 @@ with TemporaryDirectory() as tmp:
     path = Path(tmp) / 'theme.md'
     path.write_text('```python\nreturn 1\n```\n\n```mermaid\ngraph LR\nA-->B\n```\n')
     v.open(path)
-    GLib.timeout_add_seconds(5, Gtk.main_quit)
+    timeout = GLib.timeout_add_seconds(5, Gtk.main_quit)
     Gtk.main()
+    if GLib.MainContext.default().find_source_by_id(timeout):
+        GLib.source_remove(timeout)
 
 assert len(samples) == 5, samples
 for sample in samples:
