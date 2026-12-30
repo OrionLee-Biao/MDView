@@ -8,6 +8,7 @@ import gi
 from gi.repository import Gio, GLib
 
 from . import PAGE
+from .file_watch import FileWatch, revision
 from .rendering.renderer import render
 
 gi.require_version('Gdk', '3.0')
@@ -79,14 +80,16 @@ class Viewer:
         box.pack_start(self.search_row, False, False, 0)
         box.pack_start(self.view, True, True, 0)
         win.add(box)
-        self.watch_id = GLib.timeout_add(900, self.watch)
+        self.file_watch = None
         # Start WebKit navigation while GTK realizes the window and toolbar.
         if path is not None:
             self.open(path)
         win.show_all()
 
     def destroyed(self, win):
-        GLib.source_remove(self.watch_id)
+        if self.file_watch:
+            self.file_watch.close()
+            self.file_watch = None
         self.path = None
         manager = self.view.get_user_content_manager()
         manager.disconnect_by_func(self.sync_paper)
@@ -239,7 +242,7 @@ class Viewer:
                     self.alert(dlg, '保存失败，请先复制保留修改。\n' + str(err))
         finally:
             dlg.destroy()
-        self.watch()
+        self._reload_if_changed()
 
     def alert(self, parent, text, confirm=False):
         msg = Gtk.MessageDialog(
@@ -355,7 +358,11 @@ class Viewer:
         except OSError as err:
             self.alert(self.win, str(err))
             return
-        self.path, self.stamp, self.restore_y = p, info.st_mtime_ns, y
+        if p != self.path:
+            if self.file_watch:
+                self.file_watch.close()
+            self.file_watch = FileWatch(p, self._reload_if_changed)
+        self.path, self.stamp, self.restore_y = p, revision(info), y
         self.bar.set_title(p.name)
         html = render(text, self.theme, self.sidebar)
         policy = DEFAULT_ACCELERATION
@@ -364,16 +371,17 @@ class Viewer:
         self.view.get_settings().set_hardware_acceleration_policy(policy)
         self.view.load_html(html, p.parent.as_uri() + '/')
 
-    def watch(self):
+    def _reload_if_changed(self):
+        watch, stamp = self.file_watch, self.stamp
         try:
-            if self.path and self.path.stat().st_mtime_ns != self.stamp:
-                p = self.path
-
-                def reload(v, r):
-                    if p == self.path:
-                        self.open(p, v.evaluate_javascript_finish(r).to_int32())
-
-                self.js('scrollY', reload)
+            if not self.path or revision(self.path.stat()) == stamp:
+                return
         except OSError:
-            pass
-        return True
+            # The next creation event will retry a temporarily missing file.
+            return
+
+        def reload(view, result):
+            if watch is self.file_watch and stamp == self.stamp:
+                self.open(self.path, view.evaluate_javascript_finish(result).to_int32())
+
+        self.js('scrollY', reload)

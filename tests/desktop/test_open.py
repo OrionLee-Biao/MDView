@@ -92,6 +92,70 @@ class OpenTests(unittest.TestCase):
         _, title = self.open(self.path, wait_for_diagram=True)
         self.assertEqual(title, 'Diagram')
 
+    def test_mermaid_loads_only_near_each_diagram(self):
+        gap = '正文\n\n' * 60
+        block = '```mermaid\ngraph LR\nA --> B\n```\n\n'
+        self.path.write_text('# Top\n\n' + gap + '## First\n\n' + block + gap + '## Last\n\n' + block)
+        viewer, _ = self.open(self.path)
+        loop = GLib.MainLoop()
+        results = []
+
+        def done(view, result):
+            results.append(result)
+            loop.quit()
+
+        script = '''
+            const delay = () => new Promise(requestAnimationFrame);
+            for (let i = 0; i < 8; i++) await delay();
+            if (document.querySelector('script[src*="mermaid.min.js"]')) return 'early load';
+            const diagrams = document.querySelectorAll('pre.mermaid');
+            for (const [index, target] of [[1, 'last'], [0, 'first']]) {
+                document.querySelector(`nav a[href="#${target}"]`).click();
+                while (!diagrams[index].querySelector('svg .node')) await delay();
+                if (index === 1 && diagrams[0].querySelector('svg')) return 'offscreen render';
+            }
+            return String(document.querySelectorAll('script[src*="mermaid.min.js"]').length);
+        '''
+        viewer.view.call_async_javascript_function(script, -1, None, None, None, None, done)
+        timeout = GLib.timeout_add_seconds(8, loop.quit)
+        loop.run()
+        self.assertTrue(results, 'diagram did not render after navigation')
+        GLib.source_remove(timeout)
+        self.assertEqual(viewer.view.call_async_javascript_function_finish(results[0]).to_string(), '1')
+
+    def test_file_monitor_survives_replacement_and_switch(self):
+        viewer, _ = self.open(self.path)
+        loop = GLib.MainLoop()
+        loads = []
+
+        def loaded(view, event):
+            if event == W.LoadEvent.FINISHED:
+                loads.append(viewer.path)
+                loop.quit()
+
+        def wait(ms):
+            timer = GLib.timeout_source_new(ms)
+            timer.set_callback(lambda *_: loop.quit())
+            timer.attach(None)
+            loop.run()
+            timer.destroy()
+
+        other = self.path.with_name('other.md')
+        other.write_text('# Other')
+        viewer, _ = self.open(other, viewer=viewer)
+        connection = viewer.view.connect('load-changed', loaded)
+        self.addCleanup(viewer.view.disconnect, connection)
+        self.path.write_text('# Old')
+        wait(250)
+        self.assertEqual(loads, [])
+        self.path.replace(other)
+        wait(1500)
+        self.assertEqual(loads, [other])
+        other.write_text('# Updated')
+        wait(1500)
+        wait(250)
+        self.assertEqual(loads, [other, other])
+
     def test_drawing_policy_follows_document(self):
         viewer, _ = self.open(self.path)
         settings = viewer.view.get_settings()

@@ -43,9 +43,10 @@ Dock 和窗口均使用系统主题的文本编辑器图标（`accessories-text-
 ## 开发与测试
 
 - `mdv` 负责进程注册和启动；`mdview/desktop.py` 管理 GTK 窗口、文件操作和 WebKit 生命周期。首次导航到达 `COMMITTED` 后才显示阅读区，避免 WebKit 进程启动时同步绘制空页面。
+- `mdview/file_watch.py` 使用 GIO 监视当前文件，合并 100 毫秒内的连续保存通知。只有创建监视器失败时才每 2 秒检查一次。切换文档或关闭窗口会取消原监听及待处理的刷新。
 - 不超过 64 KiB 且没有图片的文档使用软件绘制，其他文档使用 WebKit 默认的硬件加速策略。普通滚轮和触控板由 WebKit 处理，Ctrl + 滚轮用于缩放。加载完成时不会强制回到页首。
 - `mdview/rendering/`：`renderer.py` 负责 Markdown、页面拼装和代码高亮，`navigation.py` 负责锚点与标题目录，`math_plugin.py` 负责公式语法。按需加载 Pygments 生成浅色和深色高亮，避免滚动时对每个代码片段应用 CSS 滤镜。
-- `mdview/page/`：`欢迎.md` 是默认文档。`page.js` 处理页面交互和 KaTeX。`mermaid.js` 延迟加载 Mermaid，逐图渲染。若原图失败，会尝试将独立的反向连线 `A <--|"标签"| B` 改写为 `B -->|"标签"| A` 重试，不修改文件。仍失败时可展开查看错误与原始源码。`style.css` 定义布局与主题。修改背景色时应确保 WebView 底色继续跟随页面。
+- `mdview/page/`：`欢迎.md` 是默认文档。`page.js` 处理页面交互和 KaTeX。`mermaid.js` 用 IntersectionObserver 观察图表。首张图进入视口或距视口上下边缘 320 像素以内时才加载本地 Mermaid 库，后续图表也仅在接近视口时渲染。若原图失败，会尝试将独立的反向连线 `A <--|"标签"| B` 改写为 `B -->|"标签"| A` 重试，不修改文件。仍失败时可展开查看错误与原始源码。`style.css` 定义布局与主题。修改背景色时应确保 WebView 底色继续跟随页面。
 
 ```bash
 # 项目根目录，无需图形桌面

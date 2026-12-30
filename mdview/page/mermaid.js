@@ -33,28 +33,40 @@ function showDiagramError(el, source, error) {
 }
 
 const mermaidSrc = document.currentScript.dataset.mermaidSrc;
-if (mermaidSrc) {
-    // Give WebKit a frame to paint the text before parsing the diagram library.
-    const script = document.createElement('script');
-    script.src = mermaidSrc;
-    script.onload = async () => {
-        mermaid.initialize({
-            startOnLoad: false, securityLevel: 'strict', theme: 'neutral',
-            suppressErrorRendering: true,
-        });
-        const diagrams = document.querySelectorAll('article pre.mermaid');
-        for (const [index, el] of diagrams.entries()) {
-            const source = el.textContent;
-            try {
-                const {svg, bindFunctions} = await renderDiagram(`mdv-diagram-${index}`, source);
-                el.innerHTML = svg;
-                bindFunctions?.(el);
-            } catch (error) {
-                showDiagramError(el, source, error);
-            }
-        }
-    };
-    script.onerror = () => document.querySelectorAll('article pre.mermaid').forEach(el =>
-        showDiagramError(el, el.textContent, new Error('无法加载本地 Mermaid 资源')));
-    requestAnimationFrame(() => requestAnimationFrame(() => document.head.append(script)));
+let library;
+function loadMermaid() {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = mermaidSrc;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('无法加载本地 Mermaid 资源'));
+        document.head.append(script);
+    }).then(() => mermaid.initialize({
+        startOnLoad: false, securityLevel: 'strict', theme: 'neutral',
+        suppressErrorRendering: true,
+    }));
 }
+
+let nextDiagram = 0;
+async function draw(el) {
+    const source = el.textContent;
+    try {
+        library ??= loadMermaid();
+        await library;
+        const {svg, bindFunctions} = await renderDiagram(`mdv-diagram-${nextDiagram++}`, source);
+        el.innerHTML = svg;
+        bindFunctions?.(el);
+    } catch (error) {
+        showDiagramError(el, source, error);
+    }
+}
+
+// Keep the source as a placeholder until the diagram is within scrolling range.
+const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        draw(target);
+    }
+}, {rootMargin: '320px 0px'});
+document.querySelectorAll('article pre.mermaid').forEach(el => observer.observe(el));

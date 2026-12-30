@@ -11,8 +11,9 @@ from tests.corpus import SAMPLES, generate
 
 PROBE = '''
 const all = selector => [...document.querySelectorAll(selector)];
-while (all('article pre.mermaid').some(el => !el.querySelector('svg, details'))) {
-    await new Promise(requestAnimationFrame);
+for (const diagram of all('article pre.mermaid')) {
+    diagram.scrollIntoView({block: 'nearest'});
+    while (!diagram.querySelector('svg, details')) await new Promise(requestAnimationFrame);
 }
 await document.fonts.ready;
 // GTK can deliver a requested resize after WebKit's load-finished signal.
